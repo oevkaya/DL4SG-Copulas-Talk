@@ -5,8 +5,11 @@
 ## Training Details 
 
 **Title:** Is it multivariate normal or not, that is the question: A Practical Introduction to Vine Copulas in R
+
 **Instructor:** Dr Ozan Evkaya, University of Edinburgh
+
 **Date and time:** Thursday 3 December 2026, 12:00 to 14:00 (UK time)
+
 **Duration:** 1h 50min, with a short break
 
 **Mode:** [Room (TBD)] + Teams (link below). Ozan will join online.
