@@ -1,0 +1,1136 @@
+%% =====================================================================
+%%  From Dependence to Vines: A Practical Introduction to Copulas in R
+%%  Online training session (2 hours)  --  Ozan Evkaya
+%%  Compile:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%%       or:  latexmk -pdf main.tex      (see README.md)
+%% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[progressbar=frametitle, numbering=fraction,
+          sectionpage=progressbar]{metropolis}
+\usepackage{appendixnumberbeamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc}
+\usepackage[round,authoryear]{natbib}
+
+\graphicspath{{figures/generated/}{figures/from_previous_talks/}}
+
+% added new packages
+\usepackage{url}
+\usepackage{hyperref}
+
+% fixed-height box: every image is centred in the same area, so captions line up
+\newcommand{\slideimg}[1]{%
+  \parbox[c][0.45\textheight][c]{\linewidth}{\centering
+    \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{#1}}}
+
+%% ---------- colours -------------------------------------------------
+\definecolor{cblue}{HTML}{2C6E9B}
+\definecolor{corange}{HTML}{D9822B}
+\definecolor{cgreen}{HTML}{3A8F6E}
+\definecolor{codebg}{HTML}{F5F5F5}
+\setbeamercolor{alerted text}{fg=corange}
+\setbeamercolor{block title}{bg=cblue!15,fg=black}
+\setbeamercolor{block body}{bg=cblue!5}
+\setbeamercolor{block title alerted}{bg=corange!20,fg=black}
+\setbeamercolor{block body alerted}{bg=corange!6}
+\setbeamercolor{block title example}{bg=cgreen!18,fg=black}
+\setbeamercolor{block body example}{bg=cgreen!6}
+\metroset{block=fill}
+
+%% ---------- R code style --------------------------------------------
+\lstdefinestyle{Rstyle}{
+  language=R, basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{codebg},
+  keywordstyle=\color{cblue}\bfseries, commentstyle=\color{gray}\itshape,
+  stringstyle=\color{cgreen}, showstringspaces=false, columns=fullflexible,
+  keepspaces=true, frame=none, xleftmargin=4pt, framexleftmargin=4pt,
+  aboveskip=2pt, belowskip=2pt, breaklines=true,
+  morekeywords={library,TRUE,FALSE,NULL},
+  literate={<-}{{$\leftarrow$}}1
+}
+\lstdefinestyle{Rout}{
+  basicstyle=\ttfamily\scriptsize, backgroundcolor=\color{white},
+  frame=single, rulecolor=\color{gray!40}, columns=fullflexible,
+  keepspaces=true, aboveskip=2pt, belowskip=2pt
+}
+\lstset{style=Rstyle}
+
+%% ---------- helpers -------------------------------------------------
+\newcommand{\pkg}[1]{\textbf{\texttt{#1}}}
+\newcommand{\timing}[1]{\hfill{\normalsize\color{gray}\,[#1]}}
+\newcommand{\demo}{\textcolor{corange}{\bfseries R}}
+
+%% ---------- title ---------------------------------------------------
+\title{Is it multivariate normal or not, that is the question?}
+\subtitle{A Practical Introduction to Vine Copulas in R}
+\author{Ozan Evkaya, Lecturer in Statistics}
+\institute{School of Mathematics, Maxwell Institute of Mathematical Sciences, University of Edinburgh}
+\date{Online Training; Thursday 3 December 2026, 12:00 to 14:00 (UK time); \;$\approx$\ 2h, with a short break}
+
+\begin{document}
+
+%% =====================================================================
+\maketitle
+
+%% ---------------------------------------------------------------------
+\begin{frame}{About me}
+\begin{columns}[T]
+\column{0.7\textwidth}
+\begin{itemize}\setlength\itemsep{0.5em}
+  \item (T) Lecturer in Statistics (FHEA), School of Mathematics (SoM), University of Edinburgh.
+  \item (R) PhD in Statistics (METU, 2018) on \alert{finite mixtures of vine copulas}, with applications to financial data; postdocs at KU Leuven (2020) and Padova (2021).
+  \item (R) Applied dependence modelling in \alert{finance} (ISE100 risk), \alert{social} (SIMD data) and \alert{climate} (drought in Turkey and the UK).
+  \item (KE) Involved in EdinbR, RSS Edinburgh local group (chairing in 2027) and AI in Statistics Education (RoSE SIG lead).
+  \item (L) AI rep in SoM for sharing good practices, being part of Academy of mathematical sciences.  
+\end{itemize}
+\column{0.30\textwidth}
+
+\begin{block}{Find me}
+\footnotesize
+\texttt{oevkaya.netlify.app}\\[2pt]
+\texttt{github.com/oevkaya}\\[2pt]
+\texttt{linkedin.com/in/ozanevkaya}
+\end{block}
+\end{columns}
+
+\vspace{0.2cm}
+(T) teaching, (R) research, (KE) knowledge exchange; (L) leading
+\end{frame}
+
+%% ---------------------------------------------------------------------
+\begin{frame}{This session}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\begin{block}{Who it is for}
+\small
+Postgraduates, early-career researchers and analysts in statistics, finance, actuarial, environmental or data science who model \emph{several} variables and want to go beyond correlation and the multivariate normal.\\[4pt]
+\textbf{No prior copula knowledge needed.}
+\end{block}
+\column{0.55\textwidth}
+\begin{exampleblock}{By the end you will be able to\dots}
+\small
+\begin{enumerate}
+  \item explain Sklar's theorem: \emph{margins + copula = joint law};
+  \item distinguish the main families by their \alert{tail behaviour};
+  \item fit, select and simulate a bivariate copula in R;
+  \item describe how \alert{vines} build high-dimensional models from pair-copulas;
+  \item fit, plot and simulate an R-vine in R;
+  \item recognise key applications and recent methodological advances.
+\end{enumerate}
+\end{exampleblock}
+\end{columns}
+\end{frame}
+
+%% ---------------------------------------------------------------------
+\begin{frame}{Agenda (120 minutes)}
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Time} & \textbf{Block} & \textbf{Format}\\
+\midrule
+0--10   & Welcome \& motivation: why correlation is not enough & talk\\
+10--30  & Copula basics: Sklar, families, Kendall's $\tau$, tail dependence & talk\\
+30--50  & Vine copulas: pair-copula construction, C/D/R-vines & talk\\
+50--60 & Applications \& methodological advances & talk \\
+60--70  & \emph{Break / Q\&A} & \\
+70--90  & \demo{} \textbf{Demo 1}: pseudo-observations, fitting \& selecting a copula & live code\\
+90--110  & \demo{} \textbf{Demo 2}: fitting a vine, plotting, simulation, VaR & live code\\
+110--120& Wrap-up, resources, Q\&A & discussion\\
+\bottomrule
+\end{tabular}
+
+Note; SIMD 2020 data will be used for the main demo
+\end{frame}
+
+%% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Before we start}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\textbf{Prerequisites}
+\begin{itemize}\small
+  \item Probability basics: CDFs, densities, joint distributions, correlation.
+  \item Introductory R: packages, data frames, simple plots.
+  \item \emph{Helpful:} maximum likelihood, AIC/BIC.
+\end{itemize}
+\vspace{4pt}
+\textbf{Optional reading}
+\begin{itemize}\footnotesize
+  \item \citet{genest2007}: gentle, applied introduction.
+  \item \citet{czado2019}, Ch.~1--5.
+  \item \citet{aas2009}: the pair-copula paper.
+\end{itemize}
+\column{0.50\textwidth}
+\textbf{Set-up}: run \texttt{code/00\_setup.R}
+\begin{lstlisting}
+# Some useful R packages
+pkgs <- c("copula", "VineCopula", "rvinecopulib", 
+"ggplot2")
+install.packages(pkgs)
+
+# General R syntax
+library(rvinecopulib)
+u <- rbicop(200, "clayton", 0, 2)
+\end{lstlisting}
+%\small All demo data ship with the packages:\\
+%\texttt{copula::rdj}, \texttt{VineCopula::daxreturns}.
+\end{columns}
+\end{frame}
+
+%% =====================================================================
+\section{Why copulas?\timing{0--30 min}}
+
+\begin{frame}{Correlation is not enough!}
+\begin{columns}[T]
+\column{0.65\textwidth}
+\begin{itemize}\setlength\itemsep{0.6em}
+  \item Real data are rarely \alert{Gaussian}: skewness, heavy tails, bounded supports. Or, multivariate normality is not a valid assumption in most of the cases.
+  \item Pearson's $\rho$ captures only \emph{linear} dependence and depends on the margins \citep{embrechts2002}.
+  \item We want to model \emph{each variable's behaviour} (margins) and \emph{how they move together} (dependence), \textbf{separately}.
+  \item In specific areas like finance or climate, what matters in risk is often \alert{joint extremes}:
+  \begin{itemize}\small
+    \item stocks crashing together (lower tail);
+    \item long \emph{and} severe droughts (joint exceedance);
+    \item simultaneous hazard at extremes for insurance claims (upper tail).
+  \end{itemize}
+
+\end{itemize}
+\column{0.42\textwidth}
+\begin{block}{Key idea}
+A \textbf{copula} is the part of a joint distribution that is left once the margins are removed: the \emph{pure dependence structure}.
+\end{block}
+
+\begin{block}{Extension}
+A \textbf{vine copula} does similar job for multidimensional data using \emph{bivariate copulas}.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{History of Copulas}
+\begin{figure}
+\centering
+\includegraphics[width=0.33\linewidth]{figures/history.png}
+%\caption{}
+%\label{fig:Finance_pre-GFC}
+\end{figure}
+\end{frame}
+
+\begin{frame}{My Copula History}
+\begin{block}{PhD Thesis}
+Worked on finite mixture models with vine copulas.
+\end{block}
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/CDVine-mixture-paper.png}\\
+    {\scriptsize (a) Mixture of vines}
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/DroughtTurkey.png}\\
+    {\scriptsize (b) Turkey drought study}
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/AsymmetricCopulas.png}\\
+    {\scriptsize (c) Asymmetric copulas}
+\end{columns}
+\end{frame}
+
+\begin{frame}{My Copula History}
+
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/ElectDVineQuantile.png}\\
+    {\scriptsize (a) D-vine quantile regression}
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/Drought-copulas.png}\\
+    {\scriptsize (b) Drought in Turkey}
+  \column{0.35\textwidth}\centering
+    \slideimg{figures/ISE100-copulas-study.png}\\
+    {\scriptsize (c) Application in ISE100}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Student Projects}
+%\frame{
+%\frametitle{Student Projects}
+\begin{itemize} 
+\item Exploiting clustering with vine copulas to examine the
+Scottish Multiple Deprivation Index 2020, 25/26
+\item Drought Analysis of UK by exploiting the benefits of
+copulas, 25/26
+%\item Visualizing Edinburgh's Fringe for festivalgoers: Shiny web application study, 25/26
+\item Clustering Dementia Characteristics Using Vine Copula Mixture Models, 24/25
+\item Turkey Stock market Dependencies: Study based on wavelet-vine copula approach, 23/24
+\item Wavelet based copula approach for modeling market risk: Turkey ISE-100 Case Study, SoR MSc Thesis, Summer 2024
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Sklar's theorem \citep{sklar1959}}
+\begin{block}{Definition}
+A $d$-dimensional \textbf{copula} $C:[0,1]^d\to[0,1]$ is a joint CDF whose margins are all $\mathrm{Uniform}(0,1)$:
+$\;C(u_1,\dots,u_d)=P(U_1\le u_1,\dots,U_d\le u_d).$
+\end{block}
+\begin{exampleblock}{Theorem}
+For any joint CDF $F$ with margins $F_1,\dots,F_d$ there is a copula $C$ such that
+\[
+F(x_1,\dots,x_d)=C\big(F_1(x_1),\dots,F_d(x_d)\big),
+\]
+unique if the margins are continuous. Conversely, \emph{any} copula + \emph{any} margins give a valid joint distribution.
+\end{exampleblock}
+\vspace{-2pt}
+\[
+\underbrace{f(x_1,\dots,x_d)}_{\text{joint density}}
+= \underbrace{c\big(F_1(x_1),\dots,F_d(x_d)\big)}_{\text{dependence}}
+\times \underbrace{\textstyle\prod_{j=1}^d f_j(x_j)}_{\text{margins}}
+\]
+\end{frame}
+
+\begin{frame}{The main bivariate families}
+\centering\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l c c@{}}
+\toprule
+\textbf{Family} & $C(u,v)$ & \textbf{Kendall's} $\tau$ & \textbf{Tails} $(\lambda_L,\lambda_U)$\\
+\midrule
+Gaussian & $\Phi_\rho\big(\Phi^{-1}(u),\Phi^{-1}(v)\big)$ & $\frac{2}{\pi}\arcsin\rho$ & $(0,0)$\\
+Student-$t$ & $t_{\rho,\nu}\big(t_\nu^{-1}(u),t_\nu^{-1}(v)\big)$ & $\frac{2}{\pi}\arcsin\rho$ & symmetric, $>0$\\
+Clayton & $(u^{-\theta}+v^{-\theta}-1)^{-1/\theta}$ & $\frac{\theta}{\theta+2}$ & $(2^{-1/\theta},0)$\\
+Gumbel & $\exp\!\big\{-[(-\ln u)^\theta+(-\ln v)^\theta]^{1/\theta}\big\}$ & $1-\frac1\theta$ & $(0,2-2^{1/\theta})$\\
+Frank & $-\frac1\theta\ln\!\Big(1+\frac{(e^{-\theta u}-1)(e^{-\theta v}-1)}{e^{-\theta}-1}\Big)$ & via Debye fn. & $(0,0)$\\
+\bottomrule
+\end{tabular}
+\vspace{6pt}
+
+\raggedright
+\begin{itemize}\small
+  \item \textbf{Elliptical} (Gaussian, $t$): symmetric. \textbf{Archimedean} (Clayton, Gumbel, Frank, Joe): flexible, often asymmetric.
+  \item \textbf{Rotations} (90$^\circ$, 180$^\circ$, 270$^\circ$) give negative dependence or switch tails, e.g.\ survival Gumbel $c_{180}(u,v)=c(1-u,1-v)$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Same Kendall's $\tau = 0.5$, very different worlds}
+\centering
+\includegraphics[width=0.83\textwidth]{fig_same_tau_scatter.pdf}\\[-2pt]
+\footnotesize Identical $N(0,1)$ margins, identical rank correlation; only the \textbf{copula} changes. Look at the corners.
+\end{frame}
+
+\begin{frame}{Their shapes: contours with $N(0,1)$ margins, $\tau=0.5$}
+\centering
+\includegraphics[width=0.83\textwidth]{fig_same_tau_contours.pdf}\\[-2pt]
+\footnotesize Normal-score contour plots are the standard diagnostic: compare them with your data's empirical contours.
+\end{frame}
+
+\begin{frame}{From data to the copula scale}
+\small
+Margins unknown? Use \textbf{pseudo-observations} (scaled ranks):
+\(
+\hat u_{ij} = \dfrac{\operatorname{rank}(x_{ij})}{n+1}\in(0,1).
+\)
+For time series: filter first (e.g.\ ARMA--GARCH), then use the residuals.
+\vspace{4pt}
+\centering
+\includegraphics[width=0.92\textwidth]{fig_pseudo_obs.pdf}\\
+\footnotesize Daily log-returns of Intel and Microsoft (\texttt{copula::rdj}, $n=1262$).
+\end{frame}
+
+
+\begin{frame}{Measuring dependence on the copula scale}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\textbf{Kendall's $\tau$}: concordance, margin-free
+\[
+\tau = 4\!\int_{[0,1]^2}\! C(u,v)\,dC(u,v) - 1
+\]
+\textbf{Tail-dependence coefficients}
+\[
+\lambda_L=\lim_{q\downarrow 0}P\big(U_2\le q\mid U_1\le q\big),
+\]
+\[
+\lambda_U=\lim_{q\uparrow 1}P\big(U_2> q\mid U_1> q\big).
+\]
+\small $\lambda>0$: extremes tend to occur \alert{together}.
+\column{0.44\textwidth}
+\begin{block}{Illustration ($\tau = 0.5$)}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & $\lambda_L$ & $\lambda_U$\\
+\midrule
+Gaussian & 0.000 & 0.000\\
+$t$ (df $=4$) & 0.397 & 0.397\\
+Clayton & 0.707 & 0.000\\
+Gumbel & 0.000 & 0.586\\
+Frank & 0.000 & 0.000\\
+\bottomrule
+\end{tabular}
+\end{block}
+\footnotesize Same $\tau$, very different crash risk.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estimation and model selection}
+\begin{columns}[T]
+\column{0.54\textwidth}
+\textbf{Two-step (IFM / pseudo-ML)}
+\begin{enumerate}\small
+  \item Margins: parametric $F_j(\cdot;\hat\beta_j)$ or empirical (ranks).
+  \item Copula: maximise $\sum_i \log c(\hat u_{i1},\hat u_{i2};\theta)$.
+\end{enumerate}
+\textbf{Choosing a family}
+\begin{itemize}\small
+  \item Compare candidates by \alert{AIC/BIC}.
+  \item Check \emph{adequacy}: goodness-of-fit tests, contour plots, simulations.
+  \item Inspect $\hat\lambda$'s and the corners!
+\end{itemize}
+\column{0.43\textwidth}
+\begin{block}{Four modelling routes}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+ & Parametric & Nonparam.\\
+\midrule
+Margins & $F(\cdot)$ & $\hat F(\cdot)$\\
+Copula  & $C(\cdot)$ & $\hat C(\cdot)$\\
+\bottomrule
+\end{tabular}\\[4pt]
+PP, PN, NP, NN combinations. Kernel copulas (\pkg{kdecopula}) give the ``N'' for $C$.
+\end{block}
+\end{columns}
+\end{frame}
+
+%% =====================================================================
+\begin{frame}[standout]
+Break: 1 minute\\[8pt]
+{\normalsize Questions so far? How about dimension more than two?}
+\end{frame}
+
+\section{Vine copulas\timing{30--50 min}}
+
+\begin{frame}{Why do we need vines?}
+\begin{columns}[T]
+\column{0.55\textwidth}
+Classical multivariate copulas are \alert{rigid} in $d>2$:
+\begin{itemize}\small
+  \item \textbf{Gaussian}: no tail dependence at all.
+  \item \textbf{Student-$t$}: one $\nu$ $\Rightarrow$ same tail behaviour for every pair.
+  \item \textbf{Archimedean}: usually \emph{one} parameter for all $d(d-1)/2$ pairs.
+\end{itemize}
+\vspace{4pt}
+\textbf{Vine (pair-copula) idea} \citep{joe1996,bedford2002,aas2009}:\\
+build a $d$-dimensional copula from $d(d-1)/2$ \textbf{bivariate} building blocks, each with its \emph{own} family.
+\column{0.42\textwidth}
+\begin{exampleblock}{Analogy}
+\small Like a hierarchy of conditional pairs: first model the strongest direct links, then what is left \emph{given} those, and so on.
+\end{exampleblock}
+\begin{block}{Flexibility}
+\small $d=10$: 45 pair-copulas, each chosen from $\sim$40 families/rotations.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Pair-copula construction: a 3-dimensional example}
+Decompose by conditioning (always possible):
+\[
+f(x_1,x_2,x_3)=f_1\,f_2\,f_3\;\cdot\;
+\underbrace{c_{12}\big(F_1,F_2\big)\;c_{23}\big(F_2,F_3\big)}_{\text{Tree 1: unconditional pairs}}
+\;\cdot\;
+\underbrace{c_{13;2}\big(F_{1|2},F_{3|2}\big)}_{\text{Tree 2: conditional pair}}
+\]
+\begin{itemize}\small
+  \item $F_{1|2}=F(x_1\mid x_2)$ are obtained from Tree~1 copulas via \textbf{$h$-functions}:
+  \(
+  h_{1|2}(u_1\mid u_2)=\partial C_{12}(u_1,u_2)/\partial u_2 .
+  \)
+  \item \alert{Simplifying assumption}: $c_{13;2}$ does not depend on the value of $x_2$ (only through its arguments).
+  \item Other orders are possible (centre at $x_1$ or $x_3$): this choice is the \textbf{vine structure}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Regular vine density \citep{bedford2002,czado2019}}
+\small
+A regular vine distribution is a triplet $(\bm F,\mathcal V,\mathcal B)$: margins $\bm F$, a nested tree sequence $\mathcal V=(T_1,\dots,T_{d-1})$ and pair-copulas $\mathcal B=\{C_e: e\in E_i\}$. Its density is
+\[
+f(\bm x)=\prod_{k=1}^{d} f_k(x_k)\;\times\;
+\prod_{i=1}^{d-1}\prod_{e\in E_i}
+c_{C_{e,a},C_{e,b};D_e}\Big(F_{C_{e,a}|D_e}(x_{C_{e,a}}\mid\bm x_{D_e}),\,F_{C_{e,b}|D_e}(x_{C_{e,b}}\mid\bm x_{D_e})\Big)
+\]
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}\small
+  \item Tree $T_i$ has $d-i$ edges; edges of $T_i$ become nodes of $T_{i+1}$.
+  \item \textbf{Proximity condition}: two nodes in $T_{i+1}$ can only be joined if their edges in $T_i$ share a node.
+\end{itemize}
+\column{0.47\textwidth}
+\begin{itemize}\small
+  \item $D_e$ = conditioning set, grows by one per tree.
+  \item Everything is computed recursively with $h$-functions $\Rightarrow$ fast estimation and simulation.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{C-vine, D-vine and R-vine (first trees, $d=5$)}
+\centering
+\tikzset{nd/.style={circle,draw=cblue,fill=cblue!12,thick,minimum size=6mm,inner sep=0pt,font=\footnotesize},
+         ed/.style={thick,draw=gray!70}}
+\begin{tikzpicture}
+% C-vine
+\begin{scope}[xshift=0cm]
+\node[font=\bfseries] at (0,2.0) {C-vine (star)};
+\node[nd,fill=corange!30,draw=corange] (c1) at (0,0) {1};
+\foreach \i/\a in {2/90,3/180,4/270,5/0}{\node[nd] (c\i) at (\a:1.3) {\i}; \draw[ed] (c1)--(c\i);}
+\node[font=\scriptsize,align=center,text width=4cm] at (0,-2.1) {one root links to all;\\ good when a key driver exists};
+\end{scope}
+% D-vine
+\begin{scope}[xshift=4.9cm]
+\node[font=\bfseries] at (0,2.0) {D-vine (path)};
+\foreach \i/\x in {1/-2,2/-1,3/0,4/1,5/2}{\node[nd] (d\i) at (\x,0) {\i};}
+\draw[ed] (d1)--(d2)--(d3)--(d4)--(d5);
+\node[font=\scriptsize,align=center,text width=4cm] at (0,-2.1) {natural ordering\\ (time, space, maturity)};
+\end{scope}
+% R-vine
+\begin{scope}[xshift=9.8cm]
+\node[font=\bfseries] at (0,2.0) {R-vine (any tree)};
+\node[nd] (r1) at (0,0.3) {1}; \node[nd] (r2) at (-1.2,1.0) {2};
+\node[nd] (r3) at (-1.1,-0.8) {3}; \node[nd] (r4) at (1.2,0.9) {4};
+\node[nd] (r5) at (1.4,-0.7) {5};
+\draw[ed] (r1)--(r2); \draw[ed] (r1)--(r3); \draw[ed] (r1)--(r4); \draw[ed] (r4)--(r5);
+\node[font=\scriptsize,align=center,text width=4cm] at (0,-2.1) {most flexible; structure\\ selected from data};
+\end{scope}
+\end{tikzpicture}
+\vspace{4pt}
+
+\small Higher trees ($T_2,\dots,T_{d-1}$) follow from $T_1$ under the proximity condition. C- and D-vines are special cases of R-vines.
+\end{frame}
+
+\begin{frame}{How is a vine selected from data?}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\textbf{Dißmann's algorithm} \citep{dissmann2013}, tree by tree:
+\begin{enumerate}\small
+  \item Compute $|\hat\tau_{jk}|$ for all admissible pairs.
+  \item Choose the \alert{maximum spanning tree} (strongest dependence first).
+  \item For each edge pick a family by AIC/BIC; estimate.
+  \item Use $h$-functions to get pseudo-observations for the next tree; repeat.
+\end{enumerate}
+\column{0.42\textwidth}
+\begin{block}{Practical controls}
+\small
+\begin{itemize}
+  \item \texttt{family\_set}: restrict families.
+  \item \texttt{trunc\_lvl}: set higher trees to independence (\emph{truncation}) \citep{brechmann2012}.
+  \item \texttt{threshold}: independence tests for weak pairs (sparsity).
+\end{itemize}
+\end{block}
+\footnotesize Greedy $\Rightarrow$ fast, but not guaranteed globally optimal (see Demo 2!).
+\end{columns}
+\end{frame}
+
+%% =====================================================================
+\section{Applications \timing{50--60 min}}
+
+\begin{frame}{Where are copulas used?}
+\begin{columns}[T]
+\column{0.32\textwidth}
+\begin{block}{Finance \& insurance}
+\footnotesize Portfolio VaR/ES, credit risk, CoVaR, reinsurance, capital aggregation (Solvency~II) \citep{brechmann2013}.
+\end{block}
+\begin{block}{Hydrology \& climate}
+\footnotesize Drought duration--severity, floods (peak--volume), compound extremes, return periods \citep{genest2007,shiau2006}.
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{Health \& biostatistics}
+\footnotesize Multivariate survival (Barthel, 2015), longitudinal outcomes, clustering of patient profiles.
+\end{block}
+\begin{block}{Engineering}
+\footnotesize Reliability (Eryilmaz, 2013), wind/solar energy, structural loads, uncertainty quantification.
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{Machine learning}
+\footnotesize Synthetic/tabular data generation (Patki et al., 2016), generative models, anomaly detection \citep{tagasovska2019}.
+\end{block}
+\begin{block}{Social sciences}
+\footnotesize Deprivation indices (Sahin et al., 2025), survey data with mixed (discrete + continuous) variables.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 1: ISE100 dependence via R-vines \citep{evkaya2024}}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\small
+\begin{itemize}
+  \item 32 ISE100 (BIST100) stocks in 6 sectors, 2005--2013; pre-GFC, GFC, post-GFC (+ COVID-19 period).
+  \item \textbf{Pipeline}: ARMA(1,1)--GARCH(1,1) with skewed-$t$ $\to$ residuals $\to$ PIT $\to$ R-vine.
+  \item Rolling windows (250/100 days): 1000 vine simulations $\to$ one-day-ahead \alert{VaR/ES}, Sharpe and Sortino ratios, backtests.
+  \item Vine--GARCH gave the closest exceedance counts to the expected number, especially during the GFC.
+\end{itemize}
+\column{0.48\textwidth}
+\centering
+\includegraphics[height=0.62\textheight]{ise100_rvine_tree1_gfc.png}\\
+\scriptsize Finance sector, Tree 1, GFC period.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 1: dependence changes across regimes}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}l ccc@{}}
+\toprule
+\textbf{Pair-copula family} & \textbf{Pre-GFC} & \textbf{GFC} & \textbf{Post-GFC}\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Only lower tail}}\\
+\quad Clayton & 5 & 4 & 6\\
+\quad Survival Gumbel & 9 & 6 & 8\\
+\quad Survival BB8 & 1 & -- & 1\\
+\multicolumn{4}{@{}l}{\emph{Only upper tail}}\\
+\quad Gumbel & -- & 1 & --\\
+\quad Survival Clayton & 1 & 1 & --\\
+\multicolumn{4}{@{}l}{\emph{Lower and upper tail}}\\
+\quad Student-$t$ & 1 & 2 & 3\\
+\quad BB1 & 1 & 2 & 2\\
+\quad Survival BB1 & 1 & -- & --\\
+\multicolumn{4}{@{}l}{\emph{No tail dependence}}\\
+\quad Normal & 4 & \textbf{7} & 1\\
+\quad Frank & 4 & 5 & \textbf{11}\\
+\multicolumn{4}{@{}l}{\emph{No dependence}}\\
+\quad Independence & \textbf{9} & 8 & 4\\
+\bottomrule
+\end{tabular}\\[2pt]
+\tiny Finance sector (9 stocks, 36 pair-copulas per period).
+\column{0.42\textwidth}
+\small
+\begin{itemize}
+  \item The selected families \textbf{shift} across pre-GFC, GFC and post-GFC.
+  \item The most common tail-dependent families capture the \alert{lower tail} (Clayton, survival Gumbel): \alert{joint crashes}.
+  \item Independent pairs fall from 9 to 4 after the crisis, so the sector becomes \emph{more connected}.
+\end{itemize}
+\vspace{4pt}
+\footnotesize \textbf{Next steps}: time-varying parameters, mixtures of vines, non-simplified/wavelet vines.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 2: drought characteristics (Turkey \& UK)}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering
+\includegraphics[width=\textwidth]{drought_run_theory_spi3.png}\\
+\scriptsize Run theory on SPI3: duration $D$, severity $S$, peak intensity.
+\column{0.48\textwidth}
+\small
+\begin{itemize}
+  \item Indices: SPI, SPEI and copula-based \alert{multivariate} indices (SBI, STI) via vines \citep{erhardt2018}.
+  \item Pairwise dependence of $(D,S)$ with parametric (PP) and kernel (PN) copulas.
+\end{itemize}
+\vspace{-4pt}
+\[
+\scriptstyle
+T_{D\wedge S}=\dfrac{E(L)}{1-F_D(d)-F_S(s)+C\{F_D(d),F_S(s)\}}
+\]
+\vspace{-6pt}
+\[
+\scriptstyle
+T_{D\vee S}=\dfrac{E(L)}{1-C\{F_D(d),F_S(s)\}}
+\]
+\footnotesize $E(L)$: mean drought inter-arrival time.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 2: joint exceedance probabilities}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\centering
+\includegraphics[width=\textwidth]{drought_exceedance_contours.png}
+\column{0.45\textwidth}
+\small
+\begin{itemize}
+  \item ``AND'' exceedance contours for duration--severity, across four indices.
+  \item The \textbf{copula choice} and the \textbf{index choice} both change the estimated risk.
+  \item PP vs PN differences are small; differences across indices are larger, so \alert{use several indices}.
+  \item UK (Hurn, 1970--2024): uni- and multivariate indices diverge at longer time scales.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 3: Vine modeling for Multiple Deprivation}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/simd_methodology_flowchart.pdf}
+\column{0.38\textwidth}
+\small
+\begin{itemize}
+  \item Scottish Index of Multiple Deprivation (SIMD) is the Scottish Government’s standard
+measure for identifying concentrations of deprivation across Scotland.
+  \item The overall SIMD index combines seven domains of deprivation: (1) Income, (2) Employment,
+(3) Health, (4) Education, (5) Geographic Access to Services, (6) Crime, and (7) Housing
+  \item We considered clustering + vine copula to identify the dependence between indicators from different domains
+  %\item Possible to do clustering with mixture of vines on the same data (Sahin et al., 2025)
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Case study 3: First-tree R-vine comparison for the Glasgow}
+\begin{columns}[T]
+\column{0.4\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/glasgow_rvine_cluster1_tree1.pdf}
+\column{0.4\textwidth}
+%\small
+\centering
+\includegraphics[width=\textwidth]{figures/glasgow_rvine_cluster2_tree1.pdf}
+\end{columns}
+
+\footnotesize \textit{Note:}
+1 = \texttt{income\_rate},
+2 = \texttt{employment\_rate},
+3 = \texttt{crime\_rate},
+4 = \texttt{overcrowded\_rate},
+5 = \texttt{nocentralheating\_rate},
+6 = \texttt{CIF},
+7 = \texttt{ALCOHOL},
+8 = \texttt{DRUG},
+9 = \texttt{SMR},
+10 = \texttt{DEPRESS},
+11 = \texttt{LBWT},
+12 = \texttt{EMERG},
+13 = \texttt{Attainment},
+14 = \texttt{no\_qualifications},
+15 = \texttt{not\_participating},
+16 = \texttt{University},
+17 = \texttt{drive\_petrol},
+18 = \texttt{drive\_GP},
+19 = \texttt{drive\_post},
+20 = \texttt{drive\_primary},
+21 = \texttt{drive\_retail},
+22 = \texttt{drive\_secondary},
+23 = \texttt{PT\_GP},
+24 = \texttt{PT\_post},
+25 = \texttt{PT\_retail},
+26 = \texttt{broadband}.
+\end{frame}
+
+\begin{frame}{Methodological advances: a quick map}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{itemize}\footnotesize\setlength\itemsep{0.35em}
+  \item \textbf{Nonparametric pair-copulas}: kernel/transformation estimators, TLL \citep{geenens2017,nagler2017np}.
+  \item \textbf{High dimensions}: truncated and sparse vines, regularised selection \citep{brechmann2012}.
+  \item \textbf{Beyond the simplifying assumption}: conditional / non-simplified vines \citep{acar2012}.
+  \item \textbf{Dynamics}: time-varying copulas \citep{patton2006}; stationary vines for time series, \pkg{svines} \citep{nagler2022svines}.
+\end{itemize}
+\column{0.48\textwidth}
+\begin{itemize}\footnotesize\setlength\itemsep{0.35em}
+  \item \textbf{Regression}: D-vine quantile regression, \pkg{vinereg} \citep{kraus2017}.
+  \item \textbf{Mixtures \& clustering}: vine copula mixture models \citep{sahin2022}.
+  \item \textbf{Discrete \& mixed data}: supported in \pkg{rvinecopulib} (\texttt{var\_types}).
+  \item \textbf{ML \& generative models}: vine autoencoders, synthetic data \citep{tagasovska2019}.
+  \item Review: \citet{czado2022review}.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%% R PACKAGES LIST %%% 
+
+%% ---------------------------------------------------------------------
+%% R toolkit (1/3): the baseline packages
+%% ---------------------------------------------------------------------
+\begin{frame}{The R toolkit (1/3): core copula and vine packages}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Package} & \textbf{Use it for} & \textbf{Scope}\\
+\midrule
+\pkg{copula} & Classic families, fitting, GOF tests, elliptical/Archimedean/extreme-value copulas in $d$ dims \citep{hofert2018} & $d$-dim\\
+\pkg{copBasic} & General copula theory: many families, $L$-moments/co-moments, quantile/median regression curves & bivariate\\
+\pkg{VineCopula} & Vine inference, selection, plots (widely used, older API; a dependency of many packages) & vines\\
+\pkg{rvinecopulib} & Fast modern vines (C++): nonparametric \& discrete pairs, truncation & vines\\
+\pkg{kdecopula} & Kernel (nonparametric) bivariate copula densities & bivariate\\
+\pkg{HAC} & Hierarchical (nested) Archimedean copulas: estimation, simulation, plots & $d$-dim\\
+\pkg{TwoCop}, \pkg{subrank} & Nonparametric test of equality of two copulas; rank-based copula estimation & tools\\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}
+
+\raggedright\scriptsize\textbf{Start here:} \pkg{copula} for the theory and bivariate work; \pkg{rvinecopulib} for anything with $d>2$.
+\end{frame}
+
+%% ---------------------------------------------------------------------
+%% R toolkit (2/3): field-specific packages built on copulas
+%% ---------------------------------------------------------------------
+\begin{frame}{The R toolkit (2/3): copulas-inside specific packages}
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Field} & \textbf{Package} & \textbf{What the copula does}\\
+\midrule
+\multirow{3}{*}{Finance \& risk} & \pkg{rugarch}, \pkg{rmgarch} & GARCH margins; Copula-GARCH for multivariate volatility\\
+ & \pkg{qrmtools}, \pkg{QRM} & Risk management: VaR/ES, aggregation, capital allocation\\
+ & \pkg{fCopulae} & Rmetrics bivariate dependence for financial data\\
+\midrule
+\multirow{2}{*}{Insurance \& health} & \pkg{CopulaCenR} & Copula regression for censored bivariate survival data\\
+ & \pkg{CopulaREMADA} & Copula mixed models for diagnostic-test meta-analysis\\
+\midrule
+Econometrics & \pkg{GJRM} & Joint copula regression with smooth effects, sample selection\\
+\midrule
+\multirow{2}{*}{Environment \& spatial} & \pkg{copBasic} & Hydrology: joint return periods, $L$-comoments\\
+ & \pkg{copCAR}, MultiHazard$^\dagger$ & Copula CAR for areal counts; compound-flood probabilities\\
+\midrule
+\multirow{2}{*}{Data science} & \pkg{gcmr}, \pkg{sbgcop}, \pkg{CoImp} & Gaussian copula regression; copula imputation of missing data\\
+ & \pkg{GMCM}, \pkg{CoClust} & Gaussian mixture copulas; copula-based clustering\\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}
+
+\raggedright\scriptsize $^\dagger$GitHub; published in JOSS (2026). All others are on CRAN.
+\end{frame}
+
+%% ---------------------------------------------------------------------
+%% R toolkit (3/3): recent methodological developments
+%% ---------------------------------------------------------------------
+\begin{frame}{The R toolkit (3/3): recent methodological developments}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Topic} & \textbf{Package} & \textbf{What is new}\\
+\midrule
+\multirow{3}{*}{Copula regression} & \pkg{vinereg} & D-vine quantile \& mean regression, discrete covariates \citep{kraus2017}\\
+ & \pkg{copulareg} & R-vine construction giving the conditional copula of $Y\mid\bm X$\\
+ & \pkg{copulaSQM} & Copula-based stochastic frontier quantile models (2026)\\
+\midrule
+Time series & \pkg{svines} & Stationary vines for multivariate time series \citep{nagler2022svines}\\
+\midrule
+Non-simplified vines & \pkg{CondCopulas} & Conditional copulas, conditional Kendall's $\tau$, tests of the simplifying assumption\\
+& \pkg{LocalCop}$^\dagger$ & Local Likelihood Inference for Conditional Copula Models \\
+\midrule
+\multirow{2}{*}{Extremes} & X-vines$^\ddagger$ & Vine-structured multivariate Pareto / tail copula models (Kiriliouk, Lee \& Segers, 2024)\\
+ & \texttt{xvine}$^\dagger$ & Extreme-event propagation and counterfactual causality with vines\\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}
+
+\raggedright\scriptsize
+$^\dagger$GitHub only. $^\ddagger$Research code built on \pkg{graphicalExtremes} + \pkg{VineCopula}; a dedicated package is in progress.\\[2pt]
+\textbf{Gap}: GARCH $\to$ PIT $\to$ vine $\to$ risk pipelines are still glued together by hand, and backtest visualisation is not standardised.
+\end{frame}
+
+%\begin{frame}{The R toolkit}
+%\centering\small
+%\renewcommand{\arraystretch}{1.2}
+%\begin{tabular}{@{}l p{0.62\textwidth}@{}}
+%\toprule
+%\textbf{Package} & \textbf{Use it for}\\
+%\midrule
+%\pkg{copula} & Classic families, fitting, GOF tests, elliptical/Archimedean in $d$ dims \citep{hofert2018}\\
+%\pkg{VineCopula} & Vine inference, selection, plots (widely used, older API)\\
+%\pkg{rvinecopulib} & Fast modern vines (C++), nonparametric \& discrete pairs, truncation\\
+%\pkg{kdecopula} & Kernel (nonparametric) bivariate copula densities\\
+%\pkg{vinereg} & D-vine quantile regression\\
+%\pkg{svines} & Stationary vines for multivariate time series\\
+%\pkg{rugarch}, \pkg{rmgarch} & GARCH margins / Copula-GARCH workflows\\
+%\bottomrule
+%\end{tabular}
+%\vspace{4pt}
+
+%\raggedright\footnotesize\textbf{Gap}: GARCH $\to$ PIT $\to$ vine $\to$ risk pipelines are still glued together by hand, and backtest visualisation is not standardised.
+%\end{frame}
+
+\begin{frame}{Practical tips and common pitfalls}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{exampleblock}{Do}
+\small
+\begin{itemize}
+  \item Remove serial dependence and heteroscedasticity first (GARCH, ARMA, deseasonalising).
+  \item Work on pseudo-observations; check uniform histograms.
+  \item Look at normal-score contours \emph{before} fitting.
+  \item Validate by simulation (does $\hat\tau$ match? the tails?).
+\end{itemize}
+\end{exampleblock}
+\column{0.47\textwidth}
+\begin{alertblock}{Avoid}
+\small
+\begin{itemize}
+  \item Interpreting Pearson $\rho$ as ``the dependence''.
+  \item Trusting AIC alone (check adequacy, too).
+  \item Ignoring ties and discrete data.
+  \item Over-interpreting deep trees with few observations: consider truncation.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+%% =====================================================================
+\begin{frame}[standout]
+Break: 5 minutes\\[8pt]
+{\normalsize Questions so far? Demo time}
+\end{frame}
+
+\section{\demo{} Demo 1: bivariate copulas\timing{70--90 min}}
+
+\begin{frame}[fragile]{Demo 1 (a): simulate, then move data to the copula scale}
+\footnotesize File: \texttt{code/01\_bivariate\_copulas.R}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{lstlisting}
+library(copula); library(rvinecopulib)
+set.seed(2026)
+
+# 1. Same tau, different families
+tau <- 0.5
+th  <- iTau(claytonCopula(), tau)  # tau -> theta
+cl  <- claytonCopula(th)
+gu  <- gumbelCopula(iTau(gumbelCopula(), tau))
+lambda(cl)       # tail dependence (lower, upper)
+
+U <- rCopula(1000, cl)   # uniforms on [0,1]^2
+plot(qnorm(U))           # N(0,1) margins
+\end{lstlisting}
+\column{0.48\textwidth}
+\begin{lstlisting}
+# 2. Real data: Intel & Microsoft returns
+data(rdj)
+x <- as.matrix(rdj[, c("INTC", "MSFT")])
+cor(x, method = "pearson")   # 0.546
+cor(x, method = "kendall")   # 0.405
+
+u <- pseudo_obs(x)   # ranks / (n + 1)
+plot(u); plot(qnorm(u))
+\end{lstlisting}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Demo 1 (b): fit and select}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{lstlisting}
+# One family, maximum pseudo-likelihood
+fitCopula(claytonCopula(), u, method = "mpl")
+
+# Automatic selection by AIC (with rotations)
+fit <- bicop(u,
+  family_set = c("gaussian", "t", "clayton",
+                 "gumbel", "frank", "joe"),
+  selcrit = "aic")
+summary(fit)
+
+u_sim <- rbicop(nrow(u), fit)   # simulate
+contour(fit)                    # diagnostics
+
+# Goodness of fit (parametric bootstrap)
+gofCopula(claytonCopula(), u, N = 50)
+\end{lstlisting}
+\column{0.46\textwidth}
+\textbf{Output (candidates by AIC)}
+\begin{lstlisting}[style=Rout]
+              AIC      BIC   tau
+t        -526.565 -516.284 0.399
+gaussian -504.886 -499.746 0.392
+frank    -497.996 -492.856 0.408
+gumbel   -490.095 -484.954 0.377
+clayton  -406.522 -401.382 0.314
+
+family = t, parameters = 0.59, 7.55
+tail dependence: LL = 0.17; UU = 0.17
+\end{lstlisting}
+\small
+\begin{itemize}
+  \item Winner: \alert{$t$ copula} with symmetric tail dependence.
+  \item Clayton GOF: $p\approx0.01$ $\Rightarrow$ rejected.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Demo 1 (c): does the model reproduce the data?}
+\centering
+\includegraphics[width=0.78\textwidth]{fig_obs_vs_sim.pdf}
+\vspace{2pt}
+\begin{alertblock}{Take-away}
+\small AIC picks the \emph{best among candidates}; GOF tests ask whether that best model is \emph{adequate}. With large $n$ and ties (zero returns), even the winner can be borderline. Use both, plus plots.
+\end{alertblock}
+\end{frame}
+
+
+
+%% 
+
+%% =====================================================================
+\section{\demo{} Demo 2: vines\timing{90--110 min}}
+
+\begin{frame}[fragile]{Demo 2 (a): fit an R-vine to six DAX stocks}
+\footnotesize File: \texttt{code/02\_vine\_copulas.R}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{lstlisting}
+library(rvinecopulib); library(VineCopula)
+data(daxreturns)   # GARCH-filtered, on [0,1]
+stocks <- c("ALV.DE", "MUV2.DE", "DBK.DE",
+            "BAS.DE", "BMW.DE",  "DAI.DE")
+u <- as.matrix(daxreturns[, stocks])
+
+pairs_copula_data(u)   # quick look
+
+fit_r <- vinecop(u, family_set = "parametric",
+                 selcrit = "aic")
+summary(fit_r)
+
+plot(fit_r, tree = 1, var_names = "use",
+     edge_labels = "family_tau")
+contour(fit_r)
+\end{lstlisting}
+\column{0.48\textwidth}
+\begin{lstlisting}[style=Rout,basicstyle=\ttfamily\tiny]
+6-dimensional vine copula fit ('vinecop')
+nobs = 1158  logLik = 2097.2  npars = 28
+AIC = -4138.4  BIC = -3996.88
+
+tree edge conditioned conditioning family   tau
+   1    1        5, 6                    t 0.480
+   1    2        6, 3                 tawn 0.421
+   1    3        4, 3                 tawn 0.398
+   1    4        3, 1                    t 0.519
+   1    5        2, 1                    t 0.524
+   2    1        5, 3            6     bb8 0.199
+   2    2        6, 4            3    tawn 0.190
+   ...
+\end{lstlisting}
+\small Tree 1 is dominated by \alert{$t$ copulas}: joint crashes and joint rallies.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Demo 2 (b): first tree of the fitted R-vine}
+\centering
+\includegraphics[width=0.62\textwidth]{fig_dax_vine_tree1.pdf}\\
+\footnotesize Deutsche Bank and Allianz act as hubs; the insurers (Allianz--Munich Re) and the carmakers (BMW--Daimler) pair up.
+\end{frame}
+
+\begin{frame}[fragile]{Demo 2 (c): C-vine vs D-vine vs R-vine, and truncation}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{lstlisting}
+ord <- order(colSums(abs(cor(u, method =
+             "kendall"))), decreasing = TRUE)
+fit_c  <- vinecop(u, structure =
+            cvine_structure(rev(ord)))
+fit_d  <- vinecop(u, structure =
+            dvine_structure(ord))
+fit_t2 <- vinecop(u, trunc_lvl = 2)
+
+u_sim <- rvinecop(2000, fit_r)  # simulate
+fit_np <- vinecop(u, family_set = "tll")
+\end{lstlisting}
+\column{0.48\textwidth}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Model & logLik & \#par & AIC\\
+\midrule
+R-vine & 2097.2 & 28 & $-4138.4$\\
+C-vine & 2108.4 & 25 & $\mathbf{-4166.7}$\\
+D-vine & 2081.5 & 29 & $-4105.0$\\
+R-vine, trunc.\ 2 & 2025.7 & 21 & $-4009.5$\\
+\bottomrule
+\end{tabular}
+\vspace{6pt}
+\begin{alertblock}{Discussion}
+\footnotesize The C-vine beats the \emph{greedy} R-vine here, so structure selection matters. Truncation saves parameters at a cost in fit.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Demo 2 (d): a mini risk application}
+\footnotesize File: \texttt{code/03\_vine\_risk\_example.R}: equally weighted Intel/Microsoft/GE portfolio.
+\begin{columns}[T]
+\column{0.46\textwidth}
+\begin{lstlisting}
+u   <- pseudo_obs(x)          # 3 stocks
+fit <- vinecop(u)
+u_s <- rvinecop(1e5, fit)
+x_s <- sapply(1:3, function(j)
+         quantile(x[, j], u_s[, j]))
+loss <- -(x_s %*% rep(1/3, 3))
+quantile(loss, 0.99)          # VaR 99%
+\end{lstlisting}
+\scriptsize
+\begin{tabular}{lcc}
+\toprule
+99\% daily loss (\%) & VaR & ES\\
+\midrule
+Historical & 5.10 & 6.47\\
+Vine copula & 5.22 & 7.22\\
+Multivariate normal & 4.45 & 5.09\\
+\bottomrule
+\end{tabular}
+\column{0.52\textwidth}
+\centering
+\includegraphics[width=\textwidth]{fig_portfolio_loss.pdf}\\
+\scriptsize The normal model \alert{understates} tail risk.
+\end{columns}
+\end{frame}
+
+%% =====================================================================
+\section{Wrap-up\timing{110--120 min}}
+
+\begin{frame}{Key take-aways}
+\begin{enumerate}\setlength\itemsep{0.6em}
+  \item \textbf{Sklar}: joint distribution = margins $+$ copula. Model them \alert{separately}.
+  \item Same correlation $\neq$ same risk: \alert{tail dependence} distinguishes families.
+\item Different formats; parametric vs non-parametric copula modeling
+  \item Vines build flexible $d$-dimensional models from \alert{pair-copulas} arranged in nested trees.
+  \item In R: \texttt{pseudo\_obs()} $\to$ \texttt{bicop()} / \texttt{vinecop()} $\to$ \texttt{summary()}, \texttt{plot()}, \texttt{contour()} $\to$ \texttt{rbicop()} / \texttt{rvinecop()}.
+  \item Active research: nonparametric, dynamic vines, non-simplified, high-dimensional and ML-oriented vines, 
+  \item Intersection with different fields: vines with extreme value (X-vine), ML-oriented vines, or vine with graphs (Copula DAG)
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Where to go next}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\textbf{Practise}
+\begin{itemize}\small
+  \item Re-produce some results given in illustrative R code
+  \item Replace SIMD data with others to explore new results.
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Additional Readings}
+\begin{itemize}\small
+  \item \citet{genest2007}: applied primer.
+  \item \citet{nelsen2006}: theory foundations.
+  \item \citet{hofert2018}: copulas in R.
+  \item \citet{czado2019}: vines with R.
+  \item \citet{czado2022review}: recent review.
+\end{itemize}
+\end{columns}
+
+\vspace{2cm}
+\textbf{Collaborate:} Exploring new possibilities together to work out
+
+\end{frame}
+
+\begin{frame}[standout]
+Thank you for your time!\\[10pt]
+{\normalsize Questions \& discussion}\\[14pt]
+{\footnotesize\texttt{oevkaya.netlify.app} \;$\cdot$\; \texttt{github.com/oevkaya}}
+\end{frame}
+
+%% =====================================================================
+\appendix
+\begin{frame}[allowframebreaks]{References}
+\tiny
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{frame}
+
+\end{document}
