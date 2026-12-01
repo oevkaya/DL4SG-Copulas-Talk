@@ -1,0 +1,22 @@
+"tree","pair","family","rotation","tau","loglik"
+1,"Employment,Income","bb7",0,0.72160368189777,2302.3181197493
+1,"Mortality,Income","frank",0,0.447749824277092,237.271156934407
+1,"Attainment,Income","frank",0,-0.549807531108647,378.801381793869
+1,"Crime,Income","bb8",0,0.418639677680046,213.977288152581
+1,"Income,Overcrowd","bb8",180,0.476708164918574,291.444249814335
+1,"DriveGP,Overcrowd","gaussian",0,-0.171505022558175,34.6993134572762
+2,"Employment,Mortality | Income","gumbel",180,0.0476355230767238,3.56616464181973
+2,"Mortality,Overcrowd | Income","t",0,0.0556941072004596,8.63839287301544
+2,"Attainment,Overcrowd | Income","t",0,-0.120564612006375,23.3697371008968
+2,"Crime,Overcrowd | Income","frank",0,0.147981321556482,22.8973103165243
+2,"Income,DriveGP | Overcrowd","clayton",0,0.0373668643851018,3.70282437536408
+3,"Employment,Overcrowd | Mortality,Income","clayton",270,-0.0491511479268372,6.59811016776576
+3,"Mortality,DriveGP | Overcrowd,Income","gaussian",0,-0.0688172286569342,5.54158442189609
+3,"Attainment,DriveGP | Overcrowd,Income","clayton",90,-0.0462665889301701,3.46716904714263
+3,"Crime,DriveGP | Overcrowd,Income","frank",0,-0.111134321666115,13.2431852056831
+4,"Employment,DriveGP | Overcrowd,Mortality,Income","indep",0,0,0
+4,"Mortality,Crime | DriveGP,Overcrowd,Income","joe",0,0.0221112613409609,4.21841919078142
+4,"Attainment,Crime | DriveGP,Overcrowd,Income","clayton",270,-0.0389038640158742,3.48974751174694
+5,"Employment,Crime | DriveGP,Overcrowd,Mortality,Income","indep",0,0,0
+5,"Mortality,Attainment | Crime,DriveGP,Overcrowd,Income","indep",0,0,0
+6,"Employment,Attainment | Crime,DriveGP,Overcrowd,Mortality,Income","indep",0,0,0

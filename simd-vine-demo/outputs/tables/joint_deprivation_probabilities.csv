@@ -1,0 +1,5 @@
+"model","probability","ratio_to_independence"
+"Empirical (data)",0.0559006211180124,6.98757763975156
+"R-vine",0.05703,7.12875
+"Gaussian copula",0.05913,7.39125
+"Independence",0.00799999999999999,1

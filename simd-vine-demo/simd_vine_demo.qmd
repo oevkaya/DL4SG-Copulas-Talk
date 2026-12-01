@@ -1,6 +1,6 @@
 ---
 title: "Vine Copulas for SIMD 2020 Domain Indicators"
-subtitle: "A step-by-step demo for Lothian with `copula` and `rvinecopulib`"
+subtitle: "A step-by-step demo for Lothian region"
 author: "Ozan Evkaya"
 date: today
 format:
@@ -22,24 +22,16 @@ execute:
 bibliography: references.bib
 ---
 
-::: {.callout-note}
-## What this demo covers
-
-1. **Data**: SIMD 2020 indicators for the 966 data zones of the Lothian region [@simd2020], as prepared in the `vines4simd20` repository [@chen2025simd].
-2. **Part A, bivariate copulas (Demo 1 style)**: from indicators to pseudo-observations, fitting and comparing copula families, diagnostics.
-3. **Part B, vine copulas (Demo 2 style)**: one indicator per SIMD domain, fitting an R-vine, reading the trees, comparing vine classes, checking and *using* the model.
-
-No clustering is done: the whole Lothian region is modelled as one population.
-:::
-
 # Set-up
 
 ```{r setup}
+# Necessary packages to load
 library(copula)        # classic families, fitCopula(), gofCopula(), lambda()
 library(rvinecopulib)  # pseudo_obs(), bicop(), vinecop(), plots, simulation
-source("R/helpers.R")  # tau heatmap + small table helpers (no modelling code)
+source("helpers.R")  # tau heatmap + small table helpers (no modelling code)
 
 set.seed(2026)
+# Setting the output and data related directory
 dir.create("outputs/figures", recursive = TRUE, showWarnings = FALSE)
 dir.create("outputs/tables",  recursive = TRUE, showWarnings = FALSE)
 dir.create("data/processed",  recursive = TRUE, showWarnings = FALSE)
@@ -50,8 +42,7 @@ dir.create("data/processed",  recursive = TRUE, showWarnings = FALSE)
 The file `data/raw/lothian_data.csv` contains **966 Lothian data zones** (City of Edinburgh, East Lothian, Midlothian, West Lothian) and **26 SIMD indicators**. The indicators have been **standardised (z-scores)**. Standardising is a strictly increasing transformation, so it does **not** change ranks, and therefore does not change the copula.
 
 ```{r read-data}
-simd <- read.csv("data/raw/lothian_data.csv")
-simd$cluster_k <- NULL     # not used: no clustering in this demo
+simd <- read.csv("data/lothian_data.csv")
 dim(simd)
 names(simd)
 ```
@@ -76,8 +67,10 @@ domains <- data.frame(
                 "deprived", "deprived", "deprived")
 )
 
+# Listing them in a structured way
 x <- simd[, domains$indicator]
 colnames(x) <- domains$label
+
 domains$n_distinct <- sapply(x, function(v) length(unique(v)))
 knitr::kable(domains, caption = "Selected indicators (n = 966 data zones)")
 ```
@@ -90,17 +83,22 @@ Several rates are published as whole percentages, so **Income**, **Employment** 
 
 ```{r margins, fig.height=4.5}
 op <- par(mfrow = c(2, 4), mar = c(3.5, 3, 2, 0.5))
-for (j in seq_along(x)) hist(x[[j]], breaks = 30, col = "grey80",
-                             border = "white", main = names(x)[j], xlab = "z-score")
+for (j in seq_along(x)) hist(x[[j]], breaks = 30, col = "grey40",
+                             border = "black", main = names(x)[j], xlab = "z-score")
 par(op)
 ```
 
-Most margins are right-skewed, and Mortality and Crime have very heavy right tails. Only Attainment is close to symmetric. Different marginal shapes are exactly why we separate **margins** from **dependence**.
+Most margins are right-skewed, and Mortality and Crime have very heavy right tails. Only Attainment is close to symmetric. 
+
+Different marginal shapes are exactly why we separate **margins** from **dependence**.
 
 ## Kendall's tau
 
 ```{r tau-matrix, fig.width=6.5, fig.height=5.5}
+# Calculation of kendall tau values
 tau_obs <- cor(x, method = "kendall")
+knitr::kable(tau_obs)
+# Using the helper function from helpers.R
 plot_tau_heatmap(tau_obs, main = "Kendall's tau: Lothian, 7 domain indicators")
 ```
 
@@ -137,6 +135,7 @@ With averaged ranks the Income axis collapses onto vertical stripes. **Random ti
 
 ```{r u-pair}
 u <- as.matrix(u_rand)
+
 c(kendall = cor(u, method = "kendall")[1, 2],
   spearman = cor(u, method = "spearman")[1, 2])
 ```
@@ -170,28 +169,31 @@ knitr::kable(tab_copula, digits = 3, row.names = FALSE,
 ```
 
 `fitCopula()` maximises the **pseudo-likelihood** (`method = "mpl"`), so margins are treated nonparametrically through the ranks.
+Other commonly used methods are `method = "ml"` or `method = "itau"` instead of this option. 
 
 ## Step 3: automatic selection with `rvinecopulib::bicop()`
 
 `bicop()` tries every family *and* rotation and selects by AIC or BIC in one call:
 
 ```{r bicop}
+# Fitting the bivariate copula, via AIC selection 
 fit_bc <- bicop(u, family_set = "parametric", selcrit = "aic")
+# Looking at the fitted model details
 fit_bc
 summary(fit_bc)
 ```
 
 ```{r bicop-onepar}
 ## Restricting to the classic one/two-parameter families for comparison
-fit_bc_classic <- bicop(u, family_set = c("gaussian", "t", "clayton",
-                                          "gumbel", "frank", "joe"),
-                        selcrit = "aic")
+fit_bc_classic <- bicop(u, 
+               family_set = c("gaussian", "t", "clayton", "gumbel", "frank", "joe"),
+              selcrit = "aic")
 fit_bc_classic
 ```
 
 The two packages agree: among the classic families, **`r fit_bc_classic$family`** fits best. `bicop()` can also consider two-parameter families such as BB1, BB7 and BB8, and it selected **`r fit_bc$family`** (rotation `r fit_bc$rotation`°).
 
-## Step 4: tail dependence with `lambda()`
+## Step 4: Getting tail dependence with `lambda()`
 
 ```{r lambda}
 ## lambda() works on the un-rotated copula; rotation only moves the tail
@@ -215,7 +217,13 @@ knitr::kable(data.frame(model = names(fits), tail_dependence = round(tail_dep, 3
              caption = "Tail dependence implied by each fitted copula")
 ```
 
-With negative dependence, the "tails" sit in the **off-diagonal corners**. The policy-relevant one is *high income deprivation together with low attainment*. Clayton 90 and Gumbel 270 put strong tail dependence exactly there, but they fit much worse than Frank, which has no tail dependence. The t copula's estimated degrees of freedom are large (about `r round(coef(fits[["Student-t"]])[2])`), which also points to weak tail dependence. So the data do **not** support strong joint extremes for this pair: the dependence is strong but spread evenly through the middle.
+- With negative dependence, the "tails" sit in the **off-diagonal corners**. The policy-relevant one is *high income deprivation together with low attainment*. 
+
+- Clayton 90 and Gumbel 270 put strong tail dependence exactly there, but they fit much worse than Frank, which has no tail dependence. 
+
+- The t copula's estimated degrees of freedom are large (about `r round(coef(fits[["Student-t"]])[2])`), which also points to weak tail dependence. 
+
+So the data do **not** support strong joint extremes for this pair: the dependence is strong but spread evenly through the middle.
 
 ## Step 5: diagnostics: does the model reproduce the data?
 
@@ -238,6 +246,7 @@ contour(fit_bc, main = paste("Fitted", fit_bc$family, "copula (N(0,1) margins)")
 A formal **goodness-of-fit test** with a parametric bootstrap (`gofCopula`). `N` is kept small here for speed; use 500 or more in a real analysis:
 
 ```{r gof}
+# GOF test result for the Frank copula fit
 gof_frank <- gofCopula(frankCopula(), u, N = 100)
 gof_frank$p.value
 ```
@@ -248,6 +257,43 @@ Here $p =$ `r round(gof_frank$p.value, 3)`, so Frank `r if (gof_frank$p.value < 
 ## Take-away from Part A
 AIC picks the **best among candidates**. A GOF test, contour plots and simulation check whether that model is **adequate**. With ties and $n$ close to 1000, small departures can still be detected.
 :::
+
+## Exercise: How about positively related pairs
+
+```{r}
+pair <- x[, c("Income", "Employment")]
+
+# ties broken at random
+u_rand <- pobs(pair, ties.method = "random")          
+## Note: copula::pobs() uses R's random number generator, so set.seed() makes it
+## reproducible; rvinecopulib::pseudo_obs(ties_method = "random") does not.
+
+op <- par(mfrow = c(1, 3), mar = c(4, 4, 2, 1))
+plot(pair, pch = 16, cex = 0.4, col = "#2C6E9B80", main = "Indicators (z-scores)")
+plot(u_rand, pch = 16, cex = 0.4, col = "#2C6E9B80",
+     main = "Pseudo-obs: ties at random", xlab = "u Income", ylab = "u Attainment")
+par(op)
+```
+```{r}
+u <- as.matrix(u_rand)
+
+# Fitting the bivariate copula, via AIC selection 
+fit_bc <- bicop(u, family_set = "parametric", selcrit = "aic")
+# Looking at the fitted model details
+fit_bc
+summary(fit_bc)
+```
+```{r}
+u_sim <- rbicop(nrow(u), fit_bc)
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+plot(qnorm(u), pch = 16, cex = 0.4, col = "#2C6E9B80", xlim = c(-3.5, 3.5),
+     ylim = c(-3.5, 3.5), main = "Observed (normal scores)",
+     xlab = "Income", ylab = "Employment")
+plot(qnorm(u_sim), pch = 16, cex = 0.4, col = "#D9822B80", xlim = c(-3.5, 3.5),
+     ylim = c(-3.5, 3.5), main = paste("Simulated:", fit_bc$family),
+     xlab = "Income", ylab = "Employment")
+par(op)
+```
 
 # Part B: vine copula for the seven SIMD domains
 
@@ -262,7 +308,9 @@ write.csv(data.frame(u7), "data/processed/lothian_u7_pseudo_obs.csv", row.names 
 pairs_copula_data(u7)
 ```
 
-The lower panels show normal-score contours, which make the shapes easy to compare with the copula families.
+- The upper panel show scatter plot with kendall tau values on it, again worth exploring the tails
+- The lower panels show normal-score contours, which make the shapes easy to compare with the copula families.
+- The diagonal histograms are not surprising after converting them into pseudo-observations since it makes them all uniform on $[0,1]$
 
 ## Step 2: fit an R-vine with `vinecop()`
 
@@ -274,6 +322,12 @@ fit_r
 ```
 
 ```{r vine-summary}
+sm <- summary(fit_r)
+knitr::kable(sm)
+```
+
+
+```{r vine-summary2}
 sm <- summary(fit_r)
 sm$pair <- mapply(function(cd, cg) {
   paste0(paste(colnames(u7)[cd], collapse = ","),
@@ -304,28 +358,32 @@ ggplot2::ggsave("outputs/figures/lothian_rvine_tree2.png",
 
 How to read them:
 
-* **Tree 1** links the most strongly dependent pairs. Income is the **hub**: employment, mortality, attainment, crime and housing all connect directly to it. Access (`DriveGP`) only joins through housing, and that link is weak and negative.
+* **Tree 1** links the most strongly dependent pairs. Income is the **central variable**: employment, mortality, attainment, crime and housing all connect directly to it. Access (`DriveGP`) only joins through housing, and that link is weak and negative.
 * **Tree 2** edges are **conditional**: e.g. *Attainment–Overcrowd | Income* is the dependence that remains *after accounting for income deprivation*. These are much weaker (|τ| mostly below 0.2), so income explains most of the co-movement.
 * Different edges get **different families**. A single multivariate copula could not give each pair its own shape like this.
-
-```{r contour-vine, fig.width=9, fig.height=9}
-contour(fit_r, tree = 1:3, cex.nums = 0.8)
-```
 
 ## Step 4: compare vine classes and simplifications
 
 ```{r compare}
+# Correlation calculation
 tau7  <- cor(u7, method = "kendall")
+# Ordering based on correlation
 order7 <- order(colSums(abs(tau7)), decreasing = TRUE)   # most "central" first
 
+# Fitting the Cvine model
 fit_c   <- vinecop(u7, structure = cvine_structure(rev(order7)),
                    family_set = "parametric", selcrit = "bic")
+# Fitting the Dvine model
 fit_d   <- vinecop(u7, structure = dvine_structure(order7),
                    family_set = "parametric", selcrit = "bic")
+# Fitting the Rvine model with truncation level 1
 fit_t1  <- vinecop(u7, family_set = "parametric", selcrit = "bic", trunc_lvl = 1)
+# Fitting the Rvine model with truncation level 2
 fit_t2  <- vinecop(u7, family_set = "parametric", selcrit = "bic", trunc_lvl = 2)
 fit_thr <- vinecop(u7, family_set = "parametric", selcrit = "bic", threshold = 0.05)
+# Fitting the Rvine model with Gaussian pairs only
 fit_gau <- vinecop(u7, family_set = "gaussian")      # = Gaussian copula
+# Fitting the Rvine model with nonparametric tll pairs only
 fit_tll <- vinecop(u7, family_set = "tll")           # nonparametric pair-copulas
 
 tab_vines <- rbind(
@@ -388,18 +446,29 @@ knitr::kable(joint, digits = 4,
 write.csv(joint, "outputs/tables/joint_deprivation_probabilities.csv", row.names = FALSE)
 ```
 
-Ignoring dependence would understate **multiple deprivation** about `r round(joint$ratio_to_independence[1])`-fold. Both the vine and the Gaussian copula get close to the observed frequency for *this* event; with only 966 zones, the empirical value has a standard error of about 0.007. The Gaussian copula is still much worse **overall** (Step 4: its BIC is `r round(BIC(fit_gau) - BIC(fit_r))` points higher), because it misses the asymmetric shapes of individual pairs.
+- Ignoring dependence would understate **multiple deprivation** about `r round(joint$ratio_to_independence[1])`-fold. ,
+
+- Both the vine and the Gaussian copula get close to the observed frequency for *this* event; with only 966 zones, the empirical value has a standard error of about 0.007. 
+
+- The Gaussian copula is still much worse **overall** (Step 4: its BIC is `r round(BIC(fit_gau) - BIC(fit_r))` points higher), because it misses the asymmetric shapes of individual pairs.
 
 ## Step 7: scaling up to all 26 indicators
 
 Vines scale to many variables. With **truncation** and an **independence threshold**, fitting all 26 SIMD indicators takes a few seconds:
 
 ```{r all26}
-u26 <- pobs(simd, ties.method = "random")
+library(tidyverse)
+
+simd_all <- simd %>% 
+  select(-cluster_k)
+
+u26 <- pobs(simd_all, ties.method = "random")
+
 t0 <- Sys.time()
 fit26 <- vinecop(u26, family_set = "parametric", selcrit = "bic",
                  trunc_lvl = 3, threshold = 0.05)
 elapsed <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
+
 fit26
 cat("Fitting time:", elapsed, "seconds\n")
 ```
@@ -414,9 +483,9 @@ ggplot2::ggsave("outputs/figures/lothian_all26_tree1.png",
                 width = 10, height = 8, dpi = 200, bg = "white")
 ```
 
-The first tree largely recovers the **SIMD domain structure** without being told about it:
+- The first tree largely recovers the **SIMD domain structure** without being told about it.
 
-* **Two hubs**: `income_rate` (linked to employment, crime, housing, school participation) and the health index `CIF` (linked to SMR, DEPRESS and EMERG). The substance-related health indicators (ALCOHOL, DRUG) attach through `employment_rate` instead.
+* **Two hubs**: `income_rate` (linked to employment, crime, housing, school participation) and the health index `CIF` (linked to SMR, DEPRESS, ALCOHOL and EMERG).
 * **Education** hangs together: `Attainment` and `University` both connect through `no_qualifications`.
 * The **access** indicators (drive and public-transport times, broadband) form their own chain, attached to the rest via `overcrowded_rate`.
 
@@ -434,7 +503,9 @@ sens <- do.call(rbind, lapply(1:5, function(s) {
 knitr::kable(sens, digits = 1, caption = "Five random tie-breaks")
 ```
 
-Different random tie-breaks move the BIC by at most `r round(diff(range(sens$BIC)))` points (`r round(100 * diff(range(sens$BIC)) / abs(mean(sens$BIC)), 1)`%). The tree-1 families are `r if (length(unique(sens$tree1_families)) == 1) "identical" else "almost identical"` across tie-breaks, so the conclusions are stable. For a fully principled treatment, `rvinecopulib` supports **discrete margins** through `var_types = "d"`.
+Different random tie-breaks move the BIC by at most `r round(diff(range(sens$BIC)))` points (`r round(100 * diff(range(sens$BIC)) / abs(mean(sens$BIC)), 1)`%). The tree-1 families are `r if (length(unique(sens$tree1_families)) == 1) "identical" else "almost identical"` across tie-breaks (some confusion on bb8 vs bb7 families), so the conclusions are stable. 
+
+For a fully principled treatment, `rvinecopulib` supports **discrete margins** through `var_types = "d"`.
 
 # Summary: the main functions
 
