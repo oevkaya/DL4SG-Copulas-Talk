@@ -101,9 +101,11 @@ contour(fit)
 ## with df fixed at the (rounded) estimate from bicop().
 df_hat <- round(fit$parameters[2])
 gof_t <- gofCopula(tCopula(dim = 2, df = df_hat, df.fixed = TRUE), u, N = 50)
-gof_t
+gof_t # small p-value -> t copula seems rejected
+
 gof_clayton <- gofCopula(claytonCopula(), u, N = 50)
 gof_clayton   # small p-value -> Clayton is rejected
-## Take-away: AIC picks the *best among the candidates*; a GOF test asks
+
+## Note that: AIC picks the *best among the candidates*; a GOF test asks
 ## whether that best model is *adequate*. With large n and ties (many
 ## zero returns), even the AIC winner can show a small p-value.

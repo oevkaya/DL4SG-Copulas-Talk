@@ -50,11 +50,15 @@ contour(fit_r)             # pair-copula contours, tree by tree
 tau_mat <- cor(u, method = "kendall")
 ord <- order(colSums(abs(tau_mat)), decreasing = TRUE)
 
+# Fitting the Cvine based on created order of variables, 1 is the central note
 fit_c <- vinecop(u, structure = cvine_structure(rev(ord)),
                  family_set = "parametric")
+
+# Fitting the Dvine based on created order of variables,
 fit_d <- vinecop(u, structure = dvine_structure(ord),
                  family_set = "parametric")
-fit_t2 <- vinecop(u, family_set = "parametric", trunc_lvl = 2)  # truncated
+# Fitting regular one with truncation 
+fit_t2 <- vinecop(u, family_set = "parametric", trunc_lvl = 2)  # truncated Rvine
 
 res <- data.frame(
   model  = c("R-vine", "C-vine", "D-vine", "R-vine (trunc. at 2)"),
@@ -77,4 +81,6 @@ round(tau_mat - tau_sim, 2)          # should be close to 0
 ## 6. Extra: nonparametric (transformation local-likelihood) pair-copulas
 ## ---------------------------------------------------------------------
 fit_np <- vinecop(u, family_set = "tll")
+summary(fit_np)
+# Comparing the vine with nonparametric setting - Not a fair comparison for sure
 c(parametric = AIC(fit_r), nonparametric = AIC(fit_np))

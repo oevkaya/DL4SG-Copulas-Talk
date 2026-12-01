@@ -19,7 +19,7 @@ set.seed(2026)
 
 data(rdj)
 x <- as.matrix(rdj[, c("INTC", "MSFT", "GE")])   # daily log-returns
-w <- rep(1 / 3, 3)                               # equal weights
+w <- rep(1 / 3, 3)                               # equal weights portfolio setting
 alpha <- c(0.95, 0.99)
 n_sim <- 1e5
 
@@ -34,7 +34,9 @@ u   <- pseudo_obs(x)
 fit <- vinecop(u, family_set = "parametric")
 summary(fit)
 
+# Simulating based on fitted vine model
 u_sim <- rvinecop(n_sim, fit)
+
 ## Back-transform to returns with the empirical quantile function
 x_vine <- sapply(1:3, function(j) quantile(x[, j], u_sim[, j], type = 8))
 loss_vine <- -(x_vine %*% w)
@@ -70,7 +72,7 @@ legend("topright", c("Historical", "Vine copula", "Multivariate normal"),
        bty = "n")
 
 ## ---------------------------------------------------------------------
-## Next steps (as in Evkaya et al., 2024, Computational Economics):
+## What we did differently (as in Evkaya et al., 2024, Computational Economics):
 ##   1. rugarch::ugarchfit() an ARMA(1,1)-GARCH(1,1) with skewed-t errors
 ##      to each series; take standardised residuals -> PIT -> u.
 ##   2. Fit the vine to u in a rolling window (e.g. 250 or 100 days).
