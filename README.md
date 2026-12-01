@@ -2,26 +2,26 @@
 
 2-hour online training: LaTeX/Beamer slides, R demo scripts and figures.
 
-## Folder structure
+## Training Details 
 
-```
-copulas_training/
-├── main.tex                  Beamer slides (metropolis theme, 16:9)
-├── main.pdf                  Compiled draft
-├── references.bib            BibTeX references (natbib, apalike)
-├── Makefile                  `make` builds the slides, `make figures` the plots
-├── course_info.md            Title, bio, audience, outcomes, agenda, prerequisites
-├── code/
-│   ├── 00_setup.R            Participants run this BEFORE the session
-│   ├── 01_bivariate_copulas.R    Live demo 1 (30-50 min)
-│   ├── 02_vine_copulas.R         Live demo 2 (75-95 min)
-│   ├── 03_vine_risk_example.R    Mini VaR/ES application (demo 2d / take-home)
-│   └── make_figures.R        Regenerates figures/generated/*.pdf
-└── figures/
-    ├── generated/            All produced by code/make_figures.R
-    └── from_previous_talks/  Figures reused from the ISE100 (Risk 2026) and
-                              drought (CfS 2026) talks
-```
+**Title:** Is it multivariate normal or not, that is the question: A Practical Introduction to Vine Copulas in R
+**Instructor:** Dr Ozan Evkaya, University of Edinburgh
+**Date and time:** Thursday 3 December 2026, 12:00 to 14:00 (UK time)
+**Duration:** 1h 50min, with a short break
+
+**Mode:** [Room (TBD)] + Teams (link below). Ozan will join online.
+
+**Who this is for:** Postgraduate students, early-career researchers and analysts in statistics, finance, actuarial science, environmental science or data science. It suits anyone who models more than one variable and wants to go beyond correlation and the multivariate normal. No prior knowledge of copulas is needed.
+
+Learning outcomes: Participants will learn:
+- the basics of copulas and vine copulas
+- their application areas in different fields
+- how to fit copula models in R
+
+**Agenda:** Background and application areas, a short break, then an R demo fitting copula models to a real dataset (possibly the Scottish Index of Multiple Deprivation).
+Prerequisites:
+
+
 
 ## Compile the slides
 
@@ -59,4 +59,3 @@ They come from running the scripts with `set.seed(2026)`:
 - Risk example: 99% VaR / ES of 5.10 / 6.47 (historical), 5.22 / 7.22 (vine)
   and 4.45 / 5.09 (normal).
 
-Monte Carlo numbers (VaR/ES, GOF p-values) can shift slightly across package versions.
