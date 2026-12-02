@@ -41,24 +41,10 @@ Required LaTeX packages (all in TeX Live / MiKTeX): `beamer`, `beamertheme-metro
 `xelatex` (or `latexmk -xelatex`) and remove the two `inputenc`/`fontenc` lines.
 With pdflatex the slides fall back to Computer Modern Sans, which is fine.
 
-## Regenerate the figures
+## Regenerate the results
 
-```bash
-Rscript code/make_figures.R      # run from this folder
-```
+Go through with the given .R files in code folder to generate the examples given in the slides
 
-Tested with R 4.x, copula 1.1-7, VineCopula 2.6.1, rvinecopulib 0.7.x/1.0.
-All data sets ship with the packages (`copula::rdj`, `VineCopula::daxreturns`),
-so no downloads are needed.
+Make sure that you have the all related packages installed and ready to use
 
-## Numbers quoted on the slides
-
-They come from running the scripts with `set.seed(2026)`:
-
-- Demo 1: the t copula wins on AIC for Intel–Microsoft (rho = 0.59, df = 7.55);
-  the Clayton GOF p-value is about 0.01.
-- Demo 2: R-vine AIC = -4138.4, C-vine = -4166.7, D-vine = -4105.0,
-  truncated at 2 = -4009.5.
-- Risk example: 99% VaR / ES of 5.10 / 6.47 (historical), 5.22 / 7.22 (vine)
-  and 4.45 / 5.09 (normal).
 
