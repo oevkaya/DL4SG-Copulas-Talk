@@ -22,9 +22,6 @@ Learning outcomes: Participants will learn:
 - how to fit copula models in R
 
 **Agenda:** Background and application areas, a short break, then an R demo fitting copula models to a real dataset (possibly the Scottish Index of Multiple Deprivation).
-Prerequisites:
-
-
 
 ## Compile the slides
 
