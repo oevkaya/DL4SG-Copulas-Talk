@@ -2,8 +2,8 @@
 %%  From Dependence to Vines: A Practical Introduction to Copulas in R
 %%  Online training session (2 hours)  --  Ozan Evkaya
 %%  Compile:  pdflatex main && bibtex main && pdflatex main && pdflatex main
-%%       or:  latexmk -pdf main.tex      (see README.md)
-%% =====================================================================
+%%  or:  latexmk -pdf main.tex      (see README.md)
+%%  =====================================================================
 \documentclass[aspectratio=169,10pt]{beamer}
 
 \usetheme[progressbar=frametitle, numbering=fraction,
@@ -33,17 +33,43 @@
     \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{#1}}}
 
 %% ---------- colours -------------------------------------------------
-\definecolor{cblue}{HTML}{2C6E9B}
-\definecolor{corange}{HTML}{D9822B}
-\definecolor{cgreen}{HTML}{3A8F6E}
-\definecolor{codebg}{HTML}{F5F5F5}
-\setbeamercolor{alerted text}{fg=corange}
-\setbeamercolor{block title}{bg=cblue!15,fg=black}
-\setbeamercolor{block body}{bg=cblue!5}
-\setbeamercolor{block title alerted}{bg=corange!20,fg=black}
-\setbeamercolor{block body alerted}{bg=corange!6}
-\setbeamercolor{block title example}{bg=cgreen!18,fg=black}
-\setbeamercolor{block body example}{bg=cgreen!6}
+%\definecolor{cblue}{HTML}{2C6E9B}
+%\definecolor{corange}{HTML}{D9822B}
+%\definecolor{cgreen}{HTML}{3A8F6E}
+%\definecolor{codebg}{HTML}{F5F5F5}
+
+\definecolor{edblue}{HTML}{041E42}    % University blue (navy)
+\definecolor{edred}{HTML}{D50032}     % University red
+\definecolor{edbright}{HTML}{007288}  % Bright blue (teal)
+\definecolor{edjade}{HTML}{487A7B}    % Jade
+\definecolor{edmuted}{HTML}{004F71}   % Muted blue
+\definecolor{edgrey}{HTML}{333F48}    % Spruce grey
+
+%% Keep the old names so every \textcolor{...} and the R-code style still work
+\colorlet{cblue}{edmuted}
+\colorlet{corange}{edred}
+\colorlet{cgreen}{edjade}
+\definecolor{codebg}{HTML}{F2F4F7}
+
+%\setbeamercolor{alerted text}{fg=corange}
+%\setbeamercolor{block title}{bg=cblue!15,fg=black}
+%\setbeamercolor{block body}{bg=cblue!5}
+%\setbeamercolor{block title alerted}{bg=corange!20,fg=black}
+%\setbeamercolor{block body alerted}{bg=corange!6}
+%\setbeamercolor{block title example}{bg=cgreen!18,fg=black}
+%\setbeamercolor{block body example}{bg=cgreen!6}
+
+%% Metropolis elements
+\setbeamercolor{normal text}{fg=edgrey,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=edblue}
+\setbeamercolor{palette primary}{fg=white,bg=edblue}
+\setbeamercolor{progress bar}{fg=edred,bg=edblue!25}
+\setbeamercolor{title separator}{fg=edred}
+\setbeamercolor{progress bar in head/foot}{fg=edred,bg=edblue!25}
+\setbeamercolor{progress bar in section page}{fg=edred,bg=edblue!25}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{structure}{fg=edblue}
+
 \metroset{block=fill}
 
 %% ---------- R code style --------------------------------------------
@@ -107,7 +133,7 @@
 \end{columns}
 
 \vspace{0.2cm}
-(T) teaching, (R) research, (KE) knowledge exchange; (L) leading
+(T) teaching, (R) research, (KE) knowledge exchange; (L) leadership
 \end{frame}
 
 %% ---------------------------------------------------------------------
@@ -147,13 +173,13 @@ Postgraduates, early-career researchers and analysts in statistics, finance, act
 30--50  & Vine copulas: pair-copula construction, C/D/R-vines & talk\\
 50--60 & Applications \& methodological advances & talk \\
 60--70  & \emph{Break / Q\&A} & \\
-70--90  & \demo{} \textbf{Demo 1}: pseudo-observations, fitting \& selecting a copula & live code\\
-90--110  & \demo{} \textbf{Demo 2}: fitting a vine, plotting, simulation, VaR & live code\\
+70--90  & \demo{} \textbf{Demo 1}: pseudo-observations, fitting \& selecting a copula & code\\
+90--110  & \demo{} \textbf{Demo 2}: fitting a vine, plotting, simulation, VaR & code\\
 110--120& Wrap-up, resources, Q\&A & discussion\\
 \bottomrule
 \end{tabular}
 
-Note; SIMD 2020 data will be used for the main demo
+\textbf{Note; SIMD 2020 data will be used for the main demo for copula modeling}
 \end{frame}
 
 %% ---------------------------------------------------------------------
@@ -354,6 +380,11 @@ For time series: filter first (e.g.\ ARMA--GARCH), then use the residuals.
 \[
 \tau = 4\!\int_{[0,1]^2}\! C(u,v)\,dC(u,v) - 1
 \]
+\textbf{Spearman's $\rho$}: as another rank correlation
+\[
+\rho= 12\!\int_{[0,1]^2}\! (C(u,v)-uv)
+\]
+
 \textbf{Tail-dependence coefficients}
 \[
 \lambda_L=\lim_{q\downarrow 0}P\big(U_2\le q\mid U_1\le q\big),
@@ -412,6 +443,50 @@ PP, PN, NP, NN combinations. Kernel copulas (\pkg{kdecopula}) give the ``N'' for
 \end{frame}
 
 %% =====================================================================
+%% two-step IFM for a bivariate copula
+%% =====================================================================
+\begin{frame}[fragile]{Two-step estimation (IFM): a bivariate example}
+\small\vspace{-4pt}
+\textbf{Model:} $X_1\sim\text{Gamma}(\alpha,\beta)$, $X_2\sim N(\mu,\sigma^2)$, dependence via a Clayton copula $C_\theta$:
+\[
+\ell(\bm\beta_1,\bm\beta_2,\theta)=\sum_{i=1}^n\Big[\underbrace{\log c_\theta\big(F_1(x_{i1};\bm\beta_1),F_2(x_{i2};\bm\beta_2)\big)}_{\text{copula part}}+\underbrace{\log f_1(x_{i1};\bm\beta_1)+\log f_2(x_{i2};\bm\beta_2)}_{\text{marginal part}}\Big]
+\]
+\vspace{-6pt}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Step 1: margins (separately)}
+\footnotesize
+$\hat{\bm\beta}_j=\arg\max_{\bm\beta_j}\sum_i\log f_j(x_{ij};\bm\beta_j)$, then\\
+$\hat u_{ij}=F_j(x_{ij};\hat{\bm\beta}_j)$ \;(PIT $\Rightarrow$ approx.\ $U(0,1)$).
+\end{block}
+\begin{block}{Step 2: copula, margins fixed}
+\footnotesize
+$\hat\theta=\arg\max_\theta\sum_i\log c_\theta(\hat u_{i1},\hat u_{i2})$, e.g.\ Clayton\\
+$c_\theta(u,v)=(1+\theta)(uv)^{-\theta-1}(u^{-\theta}+v^{-\theta}-1)^{-1/\theta-2}$.
+\end{block}
+\footnotesize
+\textbf{IFM} \citep{joe2014}: fast, consistent, scalable. Ranks $\hat u_{ij}=R_{ij}/(n+1)$ in Step 1 give \textbf{pseudo-ML (CML)}: robust to wrong margins.
+\column{0.47\textwidth}
+\begin{lstlisting}
+library(copula); library(MASS)
+# Step 1: fit margins, transform to [0,1]
+m1 <- fitdistr(x1, "gamma")
+m2 <- fitdistr(x2, "normal")
+u1 <- pgamma(x1, m1$estimate["shape"],
+                 m1$estimate["rate"])
+u2 <- pnorm(x2, m2$estimate["mean"],
+                m2$estimate["sd"])
+# Step 2: copula on the PIT values
+fitCopula(claytonCopula(), cbind(u1, u2),
+          method = "ml")    # IFM
+# CML alternative: ranks instead of PIT
+fitCopula(claytonCopula(), pobs(cbind(x1, x2)),
+          method = "mpl")
+\end{lstlisting}
+\end{columns}
+\end{frame}
+
+%% =====================================================================
 \begin{frame}[standout]
 Break: 1 minute\\[8pt]
 {\normalsize Questions so far? How about dimension more than two?}
@@ -450,10 +525,14 @@ f(x_1,x_2,x_3)=f_1\,f_2\,f_3\;\cdot\;
 \underbrace{c_{13;2}\big(F_{1|2},F_{3|2}\big)}_{\text{Tree 2: conditional pair}}
 \]
 \begin{itemize}\small
-  \item $F_{1|2}=F(x_1\mid x_2)$ are obtained from Tree~1 copulas via \textbf{$h$-functions}:
+  \item $F_{1|2}=F(x_1\mid x_2)$ and $F_{3|2}=F(x_3\mid x_2)$ are obtained from Tree~1 copulas via \textbf{$h$-functions}:
   \(
-  h_{1|2}(u_1\mid u_2)=\partial C_{12}(u_1,u_2)/\partial u_2 .
+  h_{1|2}(u_1\mid u_2)=\partial C_{12}(u_1,u_2)/\partial u_2.
   \)
+  and 
+   \(
+  h_{3|2}(u_3\mid u_2)=\partial C_{32}(u_3,u_2)/\partial u_2.
+  \) 
   \item \alert{Simplifying assumption}: $c_{13;2}$ does not depend on the value of $x_2$ (only through its arguments).
   \item Other orders are possible (centre at $x_1$ or $x_3$): this choice is the \textbf{vine structure}.
 \end{itemize}
@@ -515,6 +594,37 @@ c_{C_{e,a},C_{e,b};D_e}\Big(F_{C_{e,a}|D_e}(x_{C_{e,a}}\mid\bm x_{D_e}),\,F_{C_{
 \small Higher trees ($T_2,\dots,T_{d-1}$) follow from $T_1$ under the proximity condition. C- and D-vines are special cases of R-vines.
 \end{frame}
 
+%% =====================================================================
+%% densities of C-, D- and R-vines for d = 5
+%% =====================================================================
+\begin{frame}{Writing the density: C-, D- and R-vine with $d=5$}
+\small
+\[
+f(x_1,\dots,x_5)=\prod_{k=1}^{5}f_k(x_k)\;\times\prod_{i=1}^{4}\;\prod_{e\in E_i}c_{a_e b_e;D_e}\big(F_{a_e|D_e},\,F_{b_e|D_e}\big),
+\qquad \tbinom{5}{2}=10\text{ pair-copulas}
+\]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Tree} & \textbf{C-vine} (root order 1,2,3,4) & \textbf{D-vine} (path 1--2--3--4--5) & \textbf{R-vine} (example)\\
+\midrule
+$T_1$ & $c_{12}\,c_{13}\,c_{14}\,c_{15}$ & $c_{12}\,c_{23}\,c_{34}\,c_{45}$ & $c_{12}\,c_{13}\,c_{14}\,c_{45}$\\
+$T_2$ & $c_{23;1}\,c_{24;1}\,c_{25;1}$ & $c_{13;2}\,c_{24;3}\,c_{35;4}$ & $c_{23;1}\,c_{24;1}\,c_{15;4}$\\
+$T_3$ & $c_{34;12}\,c_{35;12}$ & $c_{14;23}\,c_{25;34}$ & $c_{34;12}\,c_{25;14}$\\
+$T_4$ & $c_{45;123}$ & $c_{15;234}$ & $c_{35;124}$\\
+\midrule
+Shape of $T_1$ & star (one hub) & path & neither: node 1 has degree 3\\
+Best when & one variable drives the rest & natural ordering (time, space) & mixed, more flexible \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+
+\raggedright\scriptsize
+Shorthand: $c_{ab;D}\equiv c_{ab;D}\big(F(x_a\mid\bm x_D),F(x_b\mid\bm x_D)\big)$, e.g.\ $c_{24;13}=c_{24;13}\big(F(x_2\mid x_1,x_3),F(x_4\mid x_1,x_3)\big)$.
+Conditional CDFs come recursively from $h$-functions: $F(x_a\mid\bm x_D)=\partial C_{a j;D_{-j}}(F_{a|D_{-j}},F_{j|D_{-j}})/\partial F_{j|D_{-j}}$.
+\end{frame}
+
 \begin{frame}{How is a vine selected from data?}
 \begin{columns}[T]
 \column{0.55\textwidth}
@@ -536,6 +646,42 @@ c_{C_{e,a},C_{e,b};D_e}\Big(F_{C_{e,a}|D_e}(x_{C_{e,a}}\mid\bm x_{D_e}),\,F_{C_{
 \end{block}
 \footnotesize Greedy $\Rightarrow$ fast, but not guaranteed globally optimal (see Demo 2!).
 \end{columns}
+\end{frame}
+
+%% =====================================================================
+%% NEW SLIDE 2: goodness-of-fit ideas, bivariate vs vine
+%% =====================================================================
+\begin{frame}{Goodness of fit: bivariate copulas vs vine copulas}
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Idea} & \textbf{Bivariate copula} & \textbf{Vine copula}\\
+\midrule
+Empirical copula distance &
+Cram\'er--von Mises $S_n=\sum_i\{C_n(\hat{\bm u}_i)-C_{\hat\theta}(\hat{\bm u}_i)\}^2$, parametric bootstrap \newline \texttt{copula::gofCopula()} &
+Same statistic in $d$ dims; costly, since $C_{\hat\theta}$ needs simulation or integration\\
+Rosenblatt / PIT transform &
+Transform to independent uniforms, then test independence &
+Natural for vines: $h$-functions give the Rosenblatt transform tree by tree \newline \texttt{VineCopula::RVineGofTest()} \\
+Information matrix (White) &
+Equality of Hessian and outer product of scores \newline \texttt{VineCopula::BiCopGofTest()} &
+Information-ratio / White tests for vines (Schepsmeier, 2015) \newline \texttt{RVineGofTest(method = "White")}\\
+Kendall process &
+Compare empirical vs model Kendall distribution $K(t)=P(C(\bm U)\le t)$ &
+Applied pair by pair, or to the full vine via simulation\\
+\midrule
+Non-nested comparison &
+AIC/BIC; Vuong and Clarke tests between two families &
+\texttt{RVineVuongTest()}, \texttt{RVineClarkeTest()}: R- vs C- vs D-vine, truncated vs full\\
+Graphical checks &
+Normal-score contours, $\hat\lambda_L,\hat\lambda_U$, simulated vs observed scatter &
+Pair-copula contours per tree; observed vs simulated Kendall's $\tau$ matrix; tail exceedances\\
+\bottomrule
+\end{tabularx}
+
+\raggedright\scriptsize
+Bivariate GOF: \citet{genest2007}; Genest, R\'emillard \& Beaudoin (2009). Vine GOF: \citet[Ch.~9]{czado2019}. Vuong (1989), Clarke (2007).
 \end{frame}
 
 %% =====================================================================
@@ -744,8 +890,42 @@ measure for identifying concentrations of deprivation across Scotland.
 \end{columns}
 \end{frame}
 
-%%%%%%%%%%%%%% R PACKAGES LIST %%% 
+%% =====================================================================
+%% Mixtures of vine copulas
+%% =====================================================================
+\begin{frame}{Going further: finite mixtures of vine copulas}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\small
+\textbf{Idea:} one vine may not fit all observations; hidden regimes can have \alert{different dependence structures}:
+\[
+g(\bm x;\bm\theta)=\sum_{m=1}^{M}\pi_m\,f(\bm x;\bm\phi_m),\quad \pi_m>0,\;\textstyle\sum_m\pi_m=1,
+\]
+with each $f(\cdot;\bm\phi_m)$ a C- or D-vine density.
 
+\vspace{4pt}
+\textbf{EM algorithm}
+\begin{itemize}\footnotesize
+  \item[\textbf{E}] $\hat z_{nm}=\dfrac{\pi_m f(\bm x_n;\bm\phi_m)}{\sum_{l}\pi_l f(\bm x_n;\bm\phi_l)}$ (posterior membership)
+  \item[\textbf{M}] $\pi_m^{new}=\frac1N\sum_n\hat z_{nm}$; \;$\bm\phi_m$: maximise $\sum_n\hat z_{nm}\log f(\bm x_n;\bm\phi_m)$
+\end{itemize}
+\footnotesize Select $M$ and families by AIC, BIC and CAIC $=-2\ell+p(\log n+1)$.
+\column{0.44\textwidth}
+\begin{block}{Explored in my PhD thesis}
+\footnotesize
+\begin{itemize}
+  \item Extends D-vine mixtures (Kim et al., 2013) to \textbf{C-vine} and mixed \textbf{C + D-vine} mixtures.
+  \item Examples: 2-component 3-d (Clayton vs.\ survival Clayton); 4-d Gumbel C-vines.
+  \item \textbf{CD-vine}: C-vine components linked by a D-vine in temporal order, estimated in two steps (IFM-like).
+  \item Derivative-free optimisers: Hooke--Jeeves, DEoptim, spg, Rmalschains.
+  \item Mixture versions of the \textbf{Clarke} and \textbf{Vuong} tests to compare competing mixtures.
+\end{itemize}
+\end{block}
+\footnotesize Recent: vine mixtures for model-based clustering \citep{sahin2022}, R package \pkg{vineclust}.
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%% R PACKAGES LIST %%% 
 %% ---------------------------------------------------------------------
 %% R toolkit (1/3): the baseline packages
 %% ---------------------------------------------------------------------
@@ -1107,6 +1287,7 @@ Multivariate normal & 4.45 & 5.09\\
 \textbf{Practise}
 \begin{itemize}\small
   \item Re-produce some results given in illustrative R code
+  \item Looking at other regions for SIMD exploration, rather than Lothian.
   \item Replace SIMD data with others to explore new results.
 \end{itemize}
 \column{0.5\textwidth}
